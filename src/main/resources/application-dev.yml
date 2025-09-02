@@ -1,0 +1,76 @@
+# 开发环境配置
+spring:
+  kafka:
+    # 开发环境使用本地Kafka
+    bootstrap-servers: localhost:9092
+    client-id: shiro-demo-dev-client
+    
+    producer:
+      # 开发环境可以降低可靠性要求以提高性能
+      acks: 1
+      retries: 1
+      batch-size: 8192
+      linger-ms: 5
+    
+    consumer:
+      group-id: shiro-demo-dev-group
+      # 开发环境使用earliest确保不丢失消息
+      auto-offset-reset: earliest
+      # 开发环境可以更频繁地提交
+      auto-commit-interval: 500
+      session-timeout: 15000
+      heartbeat-interval: 1500
+    
+    listener:
+      # 开发环境使用较少的并发
+      concurrency: 1
+      batch-size: 50
+      poll-timeout: 1000
+    
+    topic:
+      name: shiro-demo-dev-topic
+      # 开发环境使用较少的副本
+      replication-factor: 1
+      partitions: 1
+      # 开发环境保留时间较短
+      retention-ms: 86400000  # 1天
+
+  zookeeper:
+    connect: localhost:2181
+    session-timeout: 3000
+    connection-timeout: 3000
+
+# 开发环境应用配置
+app:
+  profile: dev
+  logging:
+    level:
+      org.apache.kafka: DEBUG
+      org.springframework.kafka: DEBUG
+      com.example.shirodemo: DEBUG
+    file:
+      name: logs/shiro-demo-dev.log
+      max-size: 50MB
+      max-history: 7
+
+# 开发环境服务器配置
+server:
+  port: 8080
+
+# 开发环境管理端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+# 开发环境日志配置
+logging:
+  level:
+    root: INFO
+    com.example.shirodemo: DEBUG
+    org.apache.kafka: DEBUG
+    org.springframework.kafka: DEBUG

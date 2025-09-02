@@ -1,0 +1,137 @@
+# 生产环境配置
+spring:
+  kafka:
+    # 生产环境使用集群地址
+    bootstrap-servers: kafka1.prod.com:9092,kafka2.prod.com:9092,kafka3.prod.com:9092
+    client-id: shiro-demo-prod-client
+    
+    producer:
+      # 生产环境使用最高可靠性
+      acks: all
+      retries: 5
+      batch-size: 32768
+      linger-ms: 10
+      buffer-memory: 67108864  # 64MB
+      compression-type: lz4
+      request-timeout-ms: 60000
+      # 生产环境建议启用事务
+      # transactional-id: shiro-demo-prod-transactional-producer
+    
+    consumer:
+      group-id: shiro-demo-prod-group
+      # 生产环境使用latest避免重复处理
+      auto-offset-reset: latest
+      enable-auto-commit: false  # 生产环境建议手动提交
+      session-timeout: 45000
+      heartbeat-interval: 5000
+      max-poll-records: 1000
+      max-poll-interval-ms: 600000  # 10分钟
+      partition-assignment-strategy: org.apache.kafka.clients.consumer.StickyAssignor
+      isolation-level: read_committed
+    
+    listener:
+      # 生产环境使用更多并发
+      concurrency: 5
+      batch-size: 200
+      poll-timeout: 5000
+      ack-mode: manual_immediate
+      error-handler: org.springframework.kafka.listener.DefaultErrorHandler
+    
+    topic:
+      name: shiro-demo-prod-topic
+      # 生产环境使用更多分区和副本
+      replication-factor: 3
+      partitions: 6
+      retention-ms: 2592000000  # 30天
+      cleanup-policy: delete,compact
+      compression-type: lz4
+    
+    # 生产环境安全配置
+    security:
+      protocol: SASL_SSL
+      sasl-mechanism: SCRAM-SHA-512
+      sasl-jaas-config: org.apache.kafka.common.security.scram.ScramLoginModule required username="${KAFKA_USERNAME}" password="${KAFKA_PASSWORD}";
+    
+    ssl:
+      enabled: true
+      trust-store-location: classpath:kafka.client.truststore.jks
+      trust-store-password: "${KAFKA_TRUSTSTORE_PASSWORD}"
+      key-store-location: classpath:kafka.client.keystore.jks
+      key-store-password: "${KAFKA_KEYSTORE_PASSWORD}"
+      key-password: "${KAFKA_KEY_PASSWORD}"
+
+  zookeeper:
+    # 生产环境Zookeeper集群
+    connect: zk1.prod.com:2181,zk2.prod.com:2181,zk3.prod.com:2181
+    session-timeout: 10000
+    connection-timeout: 10000
+    retry-policy:
+      base-sleep-time: 2000
+      max-retries: 5
+      max-sleep: 10000
+    namespace: shiro-demo-prod
+
+# 生产环境应用配置
+app:
+  profile: prod
+  logging:
+    level:
+      org.apache.kafka: WARN
+      org.springframework.kafka: WARN
+      com.example.shirodemo: INFO
+    file:
+      name: /var/log/shiro-demo/shiro-demo.log
+      max-size: 500MB
+      max-history: 90
+  
+  kafka-streams:
+    application-id: shiro-demo-prod-streams
+    processing-guarantee: exactly_once_v2
+    state-dir: /var/lib/kafka-streams
+    replication-factor: 3
+    commit-interval: 5000
+    cache-max-bytes-buffering: 52428800  # 50MB
+
+# 生产环境服务器配置
+server:
+  port: 8080
+  connection-timeout: 30000
+  read-timeout: 60000
+  # 生产环境建议配置SSL
+  # ssl:
+  #   key-store: classpath:server.keystore.jks
+  #   key-store-password: "${SERVER_KEYSTORE_PASSWORD}"
+  #   key-password: "${SERVER_KEY_PASSWORD}"
+
+# 生产环境管理端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+# 生产环境日志配置
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+  level:
+    root: WARN
+    com.example.shirodemo: INFO
+    org.apache.kafka: WARN
+    org.springframework.kafka: WARN
+  file:
+    name: /var/log/shiro-demo/application.log
+    max-size: 500MB
+    max-history: 90

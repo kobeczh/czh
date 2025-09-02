@@ -1,0 +1,123 @@
+# 测试环境配置
+spring:
+  kafka:
+    # 测试环境使用测试Kafka集群
+    bootstrap-servers: kafka-test1.com:9092,kafka-test2.com:9092
+    client-id: shiro-demo-test-client
+    
+    producer:
+      # 测试环境平衡性能和可靠性
+      acks: 1
+      retries: 2
+      batch-size: 16384
+      linger-ms: 5
+      buffer-memory: 33554432
+      compression-type: snappy
+      request-timeout-ms: 30000
+    
+    consumer:
+      group-id: shiro-demo-test-group
+      # 测试环境使用earliest确保测试完整性
+      auto-offset-reset: earliest
+      enable-auto-commit: true
+      auto-commit-interval: 1000
+      session-timeout: 30000
+      heartbeat-interval: 3000
+      max-poll-records: 500
+      max-poll-interval-ms: 300000
+      partition-assignment-strategy: org.apache.kafka.clients.consumer.RangeAssignor
+      isolation-level: read_committed
+    
+    listener:
+      # 测试环境使用中等并发
+      concurrency: 2
+      batch-size: 100
+      poll-timeout: 3000
+      ack-mode: manual_immediate
+      error-handler: org.springframework.kafka.listener.DefaultErrorHandler
+    
+    topic:
+      name: shiro-demo-test-topic
+      # 测试环境使用中等配置
+      replication-factor: 2
+      partitions: 3
+      retention-ms: 172800000  # 2天
+      cleanup-policy: delete
+      compression-type: producer
+    
+    # 测试环境安全配置（可选）
+    security:
+      protocol: PLAINTEXT
+      # 如果需要认证，取消注释下面的配置
+      # sasl-mechanism: PLAIN
+      # sasl-jaas-config: org.apache.kafka.common.security.plain.PlainLoginModule required username="test-user" password="test-password";
+    
+    ssl:
+      enabled: false
+
+  zookeeper:
+    # 测试环境Zookeeper
+    connect: zk-test1.com:2181,zk-test2.com:2181
+    session-timeout: 6000
+    connection-timeout: 6000
+    retry-policy:
+      base-sleep-time: 1000
+      max-retries: 3
+      max-sleep: 5000
+    namespace: shiro-demo-test
+
+# 测试环境应用配置
+app:
+  profile: test
+  logging:
+    level:
+      org.apache.kafka: INFO
+      org.springframework.kafka: INFO
+      com.example.shirodemo: DEBUG
+    file:
+      name: logs/shiro-demo-test.log
+      max-size: 100MB
+      max-history: 14
+  
+  kafka-streams:
+    application-id: shiro-demo-test-streams
+    processing-guarantee: exactly_once_v2
+    state-dir: /tmp/kafka-streams-test
+    replication-factor: 2
+    commit-interval: 2000
+    cache-max-bytes-buffering: 20971520  # 20MB
+
+# 测试环境服务器配置
+server:
+  port: 8080
+  connection-timeout: 20000
+  read-timeout: 30000
+
+# 测试环境管理端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,kafka
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# 测试环境日志配置
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.example.shirodemo: DEBUG
+    org.apache.kafka: INFO
+    org.springframework.kafka: INFO
+  file:
+    name: logs/application-test.log
+    max-size: 100MB
+    max-history: 14

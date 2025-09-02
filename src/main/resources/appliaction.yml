@@ -1,0 +1,207 @@
+spring:
+  application:
+    name: shiro-demo
+  
+  # Kafka配置
+  kafka:
+    # Kafka集群地址，多个用逗号分隔
+    bootstrap-servers: localhost:9092
+    # 客户端ID
+    client-id: shiro-demo-client
+    
+    # 生产者配置
+    producer:
+      # 序列化器
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 可靠性配置
+      acks: all
+      # 重试次数
+      retries: 3
+      # 批量大小（字节）
+      batch-size: 16384
+      # 等待时间（毫秒）
+      linger-ms: 1
+      # 缓冲区大小（字节）
+      buffer-memory: 33554432
+      # 压缩类型
+      compression-type: snappy
+      # 请求超时时间（毫秒）
+      request-timeout-ms: 30000
+      # 事务ID（用于事务性生产者）
+      # transactional-id: shiro-demo-transactional-producer
+    
+    # 消费者配置
+    consumer:
+      # 消费者组ID
+      group-id: shiro-demo-group
+      # 反序列化器
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # 偏移量重置策略
+      auto-offset-reset: earliest
+      # 是否启用自动提交
+      enable-auto-commit: true
+      # 自动提交间隔（毫秒）
+      auto-commit-interval: 1000
+      # 会话超时时间（毫秒）
+      session-timeout: 30000
+      # 心跳间隔（毫秒）
+      heartbeat-interval: 3000
+      # 最大拉取记录数
+      max-poll-records: 500
+      # 最大拉取间隔（毫秒）
+      max-poll-interval-ms: 300000
+      # 分区分配策略
+      partition-assignment-strategy: org.apache.kafka.clients.consumer.RangeAssignor
+      # 隔离级别
+      isolation-level: read_committed
+    
+    # 监听器配置
+    listener:
+      # 监听器类型
+      type: batch
+      # 并发消费者数量
+      concurrency: 3
+      # 批量大小
+      batch-size: 100
+      # 轮询超时时间（毫秒）
+      poll-timeout: 3000
+      # 确认模式
+      ack-mode: manual_immediate
+      # 错误处理策略
+      error-handler: org.springframework.kafka.listener.DefaultErrorHandler
+    
+    # 管理配置
+    admin:
+      # 操作超时时间（毫秒）
+      operation-timeout: 30000
+      # 请求超时时间（毫秒）
+      request-timeout-ms: 30000
+      # 默认副本因子
+      default-replication-factor: 3
+      # 默认分区数
+      default-partitions: 3
+    
+    # 主题配置
+    topic:
+      name: shiro-demo-topic
+      # 主题分区数
+      partitions: 3
+      # 副本因子
+      replication-factor: 3
+      # 保留策略（毫秒）
+      retention-ms: 604800000  # 7天
+      # 清理策略
+      cleanup-policy: delete
+      # 压缩类型
+      compression-type: producer
+    
+    # 安全配置（如果需要）
+    security:
+      # 协议
+      protocol: PLAINTEXT
+      # SASL机制（如果需要认证）
+      # sasl-mechanism: PLAIN
+      # 认证配置
+      # sasl-jaas-config: org.apache.kafka.common.security.plain.PlainLoginModule required username="admin" password="admin-secret";
+    
+    # SSL配置（如果需要）
+    ssl:
+      # 是否启用SSL
+      enabled: false
+      # 信任库位置
+      # trust-store-location: classpath:kafka.client.truststore.jks
+      # 信任库密码
+      # trust-store-password: changeit
+      # 密钥库位置
+      # key-store-location: classpath:kafka.client.keystore.jks
+      # 密钥库密码
+      # key-store-password: changeit
+      # 密钥密码
+      # key-password: changeit
+
+  # Zookeeper配置
+  zookeeper:
+    # Zookeeper集群地址，多个用逗号分隔
+    connect: localhost:2181
+    # 会话超时时间（毫秒）
+    session-timeout: 6000
+    # 连接超时时间（毫秒）
+    connection-timeout: 6000
+    # 重试策略
+    retry-policy:
+      # 基础重试时间（毫秒）
+      base-sleep-time: 1000
+      # 最大重试次数
+      max-retries: 3
+      # 最大重试时间（毫秒）
+      max-sleep: 5000
+    # 命名空间
+    namespace: shiro-demo
+    # 认证信息（如果需要）
+    # auth: user:password
+
+# 应用配置
+app:
+  # 环境配置
+  profile: dev
+  # 日志级别
+  logging:
+    level:
+      org.apache.kafka: INFO
+      org.springframework.kafka: INFO
+      com.example.shirodemo: DEBUG
+    # 日志文件配置
+    file:
+      name: logs/shiro-demo.log
+      max-size: 100MB
+      max-history: 30
+  
+  # Kafka Streams配置
+  kafka-streams:
+    # 应用ID
+    application-id: shiro-demo-streams
+    # 处理保证
+    processing-guarantee: exactly_once_v2
+    # 状态存储目录
+    state-dir: /tmp/kafka-streams
+    # 复制因子
+    replication-factor: 3
+    # 提交间隔（毫秒）
+    commit-interval: 1000
+    # 缓存大小（字节）
+    cache-max-bytes-buffering: 10485760  # 10MB
+
+# 服务器配置
+server:
+  port: 8080
+  # 连接超时时间（毫秒）
+  connection-timeout: 20000
+  # 读取超时时间（毫秒）
+  read-timeout: 30000
+
+# 管理端点配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,kafka
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# 日志配置
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.example.shirodemo: DEBUG
+    org.apache.kafka: INFO
+    org.springframework.kafka: INFO
